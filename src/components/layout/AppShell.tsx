@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -18,6 +18,7 @@ import {
 import { CURRICULUM_MODULES } from '@/data/curriculum';
 import { useTracker } from '@/hooks/useTracker';
 import { getModuleProgress, getOverallProgress } from '@/lib/progress';
+import { ProgressStats } from '@/types/curriculum';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,24 +27,32 @@ const NAV_ITEMS = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { completedSet, theme, setTheme, isHydrated } = useTracker();
+interface SidebarContentProps {
+  pathname: string;
+  overall: ProgressStats;
+  completedSet: Set<string>;
+  isHydrated: boolean;
+  onCloseMobile: () => void;
+}
 
-  const overall = getOverallProgress(CURRICULUM_MODULES, completedSet);
-
+function SidebarContent({
+  pathname,
+  overall,
+  completedSet,
+  isHydrated,
+  onCloseMobile,
+}: SidebarContentProps) {
   const isNavActive = (href: string) => {
     if (href === '/') return pathname === '/';
     return pathname.startsWith(href);
   };
 
-  const SidebarContent = () => (
+  return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-4 py-3.5">
         <Link
           href="/"
-          onClick={() => setMobileOpen(false)}
+          onClick={onCloseMobile}
           className="flex items-center gap-2.5"
         >
           <div className="flex h-7 w-7 items-center justify-center rounded bg-orange-500/15 text-orange-500 border border-orange-500/30">
@@ -60,7 +69,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <button
           type="button"
-          onClick={() => setMobileOpen(false)}
+          onClick={onCloseMobile}
           className="rounded p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden"
           aria-label="Close navigation menu"
         >
@@ -80,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={onCloseMobile}
                 className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
                   active
                     ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20'
@@ -106,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={mod.id}
                 href={href}
-                onClick={() => setMobileOpen(false)}
+                onClick={onCloseMobile}
                 className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors ${
                   active
                     ? 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium'
@@ -150,45 +159,83 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { completedSet, theme, setTheme, isHydrated } = useTracker();
+
+  const overall = getOverallProgress(CURRICULUM_MODULES, completedSet);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen]);
+
+  const closeMobile = () => setMobileOpen(false);
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 dark:bg-[#0d0f12] dark:text-zinc-100 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#111418] sticky top-0 h-screen">
-        <SidebarContent />
+        <SidebarContent
+          pathname={pathname}
+          overall={overall}
+          completedSet={completedSet}
+          isHydrated={isHydrated}
+          onCloseMobile={closeMobile}
+        />
       </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
           <div
             className="fixed inset-0 bg-black/60"
-            onClick={() => setMobileOpen(false)}
+            onClick={closeMobile}
           />
           <aside className="relative z-10 w-72 max-w-[85vw] bg-white dark:bg-[#111418] border-r border-zinc-200 dark:border-zinc-800 h-full">
-            <SidebarContent />
+            <SidebarContent
+              pathname={pathname}
+              overall={overall}
+              completedSet={completedSet}
+              isHydrated={isHydrated}
+              onCloseMobile={closeMobile}
+            />
           </aside>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-[#0d0f12]/95 backdrop-blur-sm px-4 sm:px-6 h-14">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-[#0d0f12]/95 backdrop-blur-sm px-4 sm:px-6 h-14">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-md p-1.5 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden"
+              className="rounded-md p-1.5 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden shrink-0"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
+            <div className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 truncate">
               AI Software Development Engineer Sheet
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="hidden sm:flex items-center gap-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-2.5 py-1 text-xs">
               <span className="text-zinc-500 dark:text-zinc-400">Progress:</span>
               <span className="font-mono font-semibold text-orange-600 dark:text-orange-400">

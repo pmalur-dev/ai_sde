@@ -8,7 +8,7 @@ export function createDefaultProgress(): ProgressStore {
   return {
     version: CURRENT_PROGRESS_VERSION,
     completedSubtopics: [],
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   };
 }
 
@@ -21,7 +21,10 @@ export function sanitizeProgressStore(raw: unknown): ProgressStore | null {
     return null;
   }
 
-  const version = typeof raw.version === 'number' ? raw.version : CURRENT_PROGRESS_VERSION;
+  const version =
+    typeof raw.version === 'number' && Number.isFinite(raw.version)
+      ? raw.version
+      : CURRENT_PROGRESS_VERSION;
   if (!Array.isArray(raw.completedSubtopics)) {
     return null;
   }

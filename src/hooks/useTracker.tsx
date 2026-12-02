@@ -6,11 +6,14 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from 'react';
 import { CURRICULUM_MODULES } from '@/data/curriculum';
 import { getAllSubtopicIds } from '@/lib/progress';
 import {
+  CURRENT_PROGRESS_VERSION,
+  PROGRESS_STORAGE_KEY,
+  THEME_STORAGE_KEY,
   clearProgressInStorage,
   createDefaultProgress,
   exportProgressJson,
@@ -36,18 +39,84 @@ interface TrackerContextValue {
 
 const TrackerContext = createContext<TrackerContextValue | null>(null);
 
-export function TrackerProvider({ children }: { children: React.ReactNode }) {
-  const [store, setStore] = useState<ProgressStore>(() => createDefaultProgress());
-  const [theme, setThemeState] = useState<ThemeMode>('dark');
-  const [isHydrated, setIsHydrated] = useState(false);
+const SERVER_DEFAULT_STORE: ProgressStore = createDefaultProgress();
+const SERVER_DEFAULT_THEME: ThemeMode = 'dark';
+const EMPTY_COMPLETED_SET = new Set<string>();
 
-  useEffect(() => {
-    const loadedStore = loadProgressFromStorage();
-    const loadedTheme = loadThemeFromStorage();
-    setStore(loadedStore);
-    setThemeState(loadedTheme);
-    setIsHydrated(true);
-  }, []);
+let clientStore: ProgressStore | null = null;
+let clientTheme: ThemeMode | null = null;
+const listeners = new Set<() => void>();
+
+function notifyListeners(): void {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function handleStorageChange(event: StorageEvent): void {
+  let changed = false;
+  if (event.key === PROGRESS_STORAGE_KEY || event.key === null) {
+    clientStore = loadProgressFromStorage();
+    changed = true;
+  }
+  if (event.key === THEME_STORAGE_KEY || event.key === null) {
+    clientTheme = loadThemeFromStorage();
+    changed = true;
+  }
+  if (changed) {
+    notifyListeners();
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  if (typeof window !== 'undefined' && listeners.size === 0) {
+    window.addEventListener('storage', handleStorageChange);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (typeof window !== 'undefined' && listeners.size === 0) {
+      window.removeEventListener('storage', handleStorageChange);
+      clientStore = null;
+      clientTheme = null;
+    }
+  };
+}
+
+function getClientStore(): ProgressStore {
+  if (clientStore === null) {
+    clientStore = loadProgressFromStorage();
+  }
+  return clientStore;
+}
+
+function getServerStore(): ProgressStore {
+  return SERVER_DEFAULT_STORE;
+}
+
+function getClientTheme(): ThemeMode {
+  if (clientTheme === null) {
+    clientTheme = loadThemeFromStorage();
+  }
+  return clientTheme;
+}
+
+function getServerTheme(): ThemeMode {
+  return SERVER_DEFAULT_THEME;
+}
+
+const emptySubscribe = () => () => {};
+const getHydratedClient = () => true;
+const getHydratedServer = () => false;
+
+export function TrackerProvider({ children }: { children: React.ReactNode }) {
+  const store = useSyncExternalStore(subscribe, getClientStore, getServerStore);
+  const theme = useSyncExternalStore(subscribe, getClientTheme, getServerTheme);
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    getHydratedClient,
+    getHydratedServer
+  );
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -67,31 +136,34 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleSubtopic = useCallback((subtopicId: string, topicId?: string) => {
-    setStore((prev) => {
-      const exists = prev.completedSubtopics.includes(subtopicId);
-      const nextIds = exists
-        ? prev.completedSubtopics.filter((id) => id !== subtopicId)
-        : [...prev.completedSubtopics, subtopicId];
+    const prev = getClientStore();
+    const exists = prev.completedSubtopics.includes(subtopicId);
+    const nextIds = exists
+      ? prev.completedSubtopics.filter((id) => id !== subtopicId)
+      : [...prev.completedSubtopics, subtopicId];
 
-      const next: ProgressStore = {
-        ...prev,
-        completedSubtopics: nextIds,
-        lastUpdated: new Date().toISOString(),
-        lastActiveTopicId: topicId ?? prev.lastActiveTopicId,
-      };
-      saveProgressToStorage(next);
-      return next;
-    });
+    const next: ProgressStore = {
+      ...prev,
+      version: CURRENT_PROGRESS_VERSION,
+      completedSubtopics: nextIds,
+      lastUpdated: new Date().toISOString(),
+      lastActiveTopicId: topicId ?? prev.lastActiveTopicId,
+    };
+    clientStore = next;
+    saveProgressToStorage(next);
+    notifyListeners();
   }, []);
 
   const setTheme = useCallback((nextTheme: ThemeMode) => {
-    setThemeState(nextTheme);
+    clientTheme = nextTheme;
     saveThemeToStorage(nextTheme);
+    notifyListeners();
   }, []);
 
   const resetProgress = useCallback(() => {
     const fresh = clearProgressInStorage();
-    setStore(fresh);
+    clientStore = fresh;
+    notifyListeners();
   }, []);
 
   const importProgress = useCallback(
@@ -101,8 +173,9 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
       if (!result.ok) {
         return { ok: false, error: result.error };
       }
-      setStore(result.data);
+      clientStore = result.data;
       saveProgressToStorage(result.data);
+      notifyListeners();
       return { ok: true };
     },
     []
@@ -147,5 +220,22 @@ export function useTracker(): TrackerContextValue {
   if (!ctx) {
     throw new Error('useTracker must be used within a TrackerProvider');
   }
-  return ctx;
+  const localHydrated = useSyncExternalStore(
+    emptySubscribe,
+    getHydratedClient,
+    getHydratedServer
+  );
+
+  return useMemo<TrackerContextValue>(() => {
+    if (localHydrated) {
+      return ctx;
+    }
+    return {
+      ...ctx,
+      store: SERVER_DEFAULT_STORE,
+      completedSet: EMPTY_COMPLETED_SET,
+      theme: SERVER_DEFAULT_THEME,
+      isHydrated: false,
+    };
+  }, [ctx, localHydrated]);
 }

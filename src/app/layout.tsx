@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
 import { TrackerProvider } from '@/hooks/useTracker';
@@ -18,7 +19,9 @@ export default function RootLayout({
     <html lang="en" className="dark h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full font-sans">
         <TrackerProvider>
-          <AppShell>{children}</AppShell>
+          <Suspense fallback={<div className="min-h-screen bg-white dark:bg-[#0b0d11]" />}>
+            <AppShell>{children}</AppShell>
+          </Suspense>
         </TrackerProvider>
       </body>
     </html>

@@ -6,7 +6,7 @@ export const module05: Module = {
   title: 'Backend and Database Development',
   shortTitle: 'Backend & DB',
   description:
-    'Building production APIs with Node.js and Express, authentication, PostgreSQL, MongoDB, ORMs, Redis caching, and asynchronous queues.',
+    'Building production APIs with Node.js and Express (primary), PostgreSQL, MongoDB, ORMs, Redis caching, testing/deployment, plus Python and FastAPI as a secondary backend for AI services.',
   chapters: [
     {
       id: 'm5-c1-node-api',
@@ -53,6 +53,32 @@ export const module05: Module = {
           ],
           resources: [
             { title: 'Microsoft REST API Guidelines', url: 'https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design', type: 'Guide' },
+          ],
+        },
+        {
+          id: 'm5-node-production',
+          title: 'Backend Testing, Deployment & Architecture (Node.js)',
+          description: 'Automated Node.js/Express testing, Docker containerization, production deployment, and scalable backend architecture.',
+          difficulty: 'Hard',
+          priority: 'Core',
+          prerequisites: [
+            'REST API Design, Middleware, Routing & MVC',
+            'PostgreSQL, Relationships, Indexing & Optimization',
+          ],
+          learningObjectives: [
+            'Write reliable unit, integration, and API tests for Express routes and services',
+            'Containerize and deploy Node.js backends with health checks and graceful shutdown',
+            'Apply clean backend architecture and system design patterns for production services',
+          ],
+          subtopics: [
+            { id: 'm5-node-production-1', title: 'Backend testing (unit, integration & API tests)' },
+            { id: 'm5-node-production-2', title: 'Mocking services and test database isolation' },
+            { id: 'm5-node-production-3', title: 'Dockerizing Node.js + Express services & production deployment' },
+            { id: 'm5-node-production-4', title: 'Health checks, graceful shutdown, and environment config' },
+            { id: 'm5-node-production-5', title: 'Backend architecture and system design patterns' },
+          ],
+          resources: [
+            { title: 'Node.js Test Runner Guide', url: 'https://nodejs.org/en/learn/test-runner/introduction', type: 'Docs' },
           ],
         },
       ],
@@ -190,6 +216,57 @@ export const module05: Module = {
           ],
           resources: [
             { title: 'Redis Documentation', url: 'https://redis.io/docs/latest/', type: 'Docs' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'm5-c4-python-fastapi',
+      title: 'Secondary Backend: Python & FastAPI',
+      description: 'Intermediate Python backend foundations and practical FastAPI services for AI and LLM applications.',
+      topics: [
+        {
+          id: 'm5-fastapi-core',
+          title: 'Python Backend Foundations & FastAPI Core',
+          description: 'Intermediate Python patterns, FastAPI project layout, REST endpoints, Pydantic models, and async execution.',
+          difficulty: 'Moderate',
+          priority: 'AI Specialization',
+          prerequisites: ['REST API Design, Middleware, Routing & MVC'],
+          learningObjectives: [
+            'Apply intermediate Python typing, modules, and virtual environments for backend services',
+            'Build typed REST endpoints with FastAPI, Pydantic validation, and async/await',
+          ],
+          subtopics: [
+            { id: 'm5-fastapi-core-1', title: 'Python fundamentals required for backend development' },
+            { id: 'm5-fastapi-core-2', title: 'FastAPI fundamentals and project structure' },
+            { id: 'm5-fastapi-core-3', title: 'REST API development using FastAPI' },
+            { id: 'm5-fastapi-core-4', title: 'Pydantic validation and serialization' },
+            { id: 'm5-fastapi-core-5', title: 'Async/await fundamentals' },
+          ],
+          resources: [
+            { title: 'FastAPI Official Tutorial', url: 'https://fastapi.tiangolo.com/tutorial/', type: 'Docs' },
+            { title: 'Pydantic Documentation', url: 'https://docs.pydantic.dev/latest/', type: 'Docs' },
+          ],
+        },
+        {
+          id: 'm5-fastapi-ai-db',
+          title: 'FastAPI Dependencies, Auth, Databases & AI Integration',
+          description: 'Practical FastAPI dependency injection, middleware/auth basics, database/API integration, and serving LLMs/ML models.',
+          difficulty: 'Moderate',
+          priority: 'AI Specialization',
+          prerequisites: ['Python Backend Foundations & FastAPI Core'],
+          learningObjectives: [
+            'Use FastAPI dependency injection, middleware, and basic token authentication',
+            'Connect FastAPI services to databases, external APIs, and LLM/ML inference workflows',
+          ],
+          subtopics: [
+            { id: 'm5-fastapi-ai-db-1', title: 'Dependency injection' },
+            { id: 'm5-fastapi-ai-db-2', title: 'Middleware and authentication basics' },
+            { id: 'm5-fastapi-ai-db-3', title: 'Connecting FastAPI to databases and external APIs' },
+            { id: 'm5-fastapi-ai-db-4', title: 'Integrating LLMs and ML models through FastAPI' },
+          ],
+          resources: [
+            { title: 'FastAPI Dependencies & Security', url: 'https://fastapi.tiangolo.com/tutorial/dependencies/', type: 'Docs' },
           ],
         },
       ],

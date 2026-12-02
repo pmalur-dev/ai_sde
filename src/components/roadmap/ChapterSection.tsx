@@ -14,7 +14,7 @@ interface ChapterSectionProps {
   completedSet: Set<string>;
   onToggleSubtopic: (subtopicId: string, topicId: string) => void;
   defaultExpanded?: boolean;
-  forceExpandedTopics?: boolean;
+  defaultTopicsExpanded?: boolean;
 }
 
 export function ChapterSection({
@@ -23,10 +23,10 @@ export function ChapterSection({
   completedSet,
   onToggleSubtopic,
   defaultExpanded = true,
-  forceExpandedTopics = false,
+  defaultTopicsExpanded = false,
 }: ChapterSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const isOpen = forceExpandedTopics || expanded;
+  const isOpen = expanded;
   const visibleTopics = topics ?? chapter.topics;
   const stats = getChapterProgress(chapter, completedSet);
 
@@ -80,7 +80,7 @@ export function ChapterSection({
               topic={topic}
               completedSet={completedSet}
               onToggleSubtopic={onToggleSubtopic}
-              forceExpanded={forceExpandedTopics}
+              defaultExpanded={defaultTopicsExpanded}
             />
           ))}
         </div>

@@ -13,6 +13,15 @@ import { ProgressBar } from '@/components/common/ProgressBar';
 import { ChapterSection } from '@/components/roadmap/ChapterSection';
 import { RoadmapFiltersBar } from '@/components/roadmap/RoadmapFiltersBar';
 
+function isFilterActive(f: RoadmapFilterState): boolean {
+  return (
+    f.search.trim().length > 0 ||
+    f.status !== 'all' ||
+    f.difficulty !== 'all' ||
+    f.priority !== 'all'
+  );
+}
+
 export default function ModuleDetailPage() {
   const params = useParams<{ moduleId: string }>();
   const moduleId = params?.moduleId ?? '';
@@ -25,12 +34,22 @@ export default function ModuleDetailPage() {
     difficulty: 'all',
     priority: 'all',
   });
+  const [expandTopicsForFilter, setExpandTopicsForFilter] = useState(false);
+  const [expandVersion, setExpandVersion] = useState(0);
 
-  const hasActiveFilters =
-    filters.search.trim().length > 0 ||
-    filters.status !== 'all' ||
-    filters.difficulty !== 'all' ||
-    filters.priority !== 'all';
+  const handleFiltersChange = (nextFilters: RoadmapFilterState) => {
+    const prevActive = isFilterActive(filters);
+    const nextActive = isFilterActive(nextFilters);
+    setFilters(nextFilters);
+
+    if (nextActive) {
+      setExpandTopicsForFilter(true);
+      setExpandVersion((v) => v + 1);
+    } else if (prevActive) {
+      setExpandTopicsForFilter(false);
+      setExpandVersion((v) => v + 1);
+    }
+  };
 
   const filteredChapters = useMemo(() => {
     if (!mod) return [];
@@ -127,7 +146,7 @@ export default function ModuleDetailPage() {
       {/* Filters */}
       <RoadmapFiltersBar
         filters={filters}
-        onChange={setFilters}
+        onChange={handleFiltersChange}
         totalMatchingTopics={totalMatchingTopics}
       />
 
@@ -142,13 +161,13 @@ export default function ModuleDetailPage() {
         <div className="space-y-3">
           {filteredChapters.map(({ chapter, topics }) => (
             <ChapterSection
-              key={chapter.id}
+              key={`${chapter.id}-${expandVersion}`}
               chapter={chapter}
               topics={topics}
               completedSet={completedSet}
               onToggleSubtopic={toggleSubtopic}
               defaultExpanded={true}
-              forceExpandedTopics={hasActiveFilters}
+              defaultTopicsExpanded={expandTopicsForFilter}
             />
           ))}
         </div>

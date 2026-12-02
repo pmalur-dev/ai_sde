@@ -6,7 +6,7 @@ export const module08: Module = {
   title: 'Generative AI and AI Application Engineering',
   shortTitle: 'GenAI & Agents',
   description:
-    'Building production AI systems: LLM fundamentals, prompt engineering, Retrieval-Augmented Generation (RAG), AI agents, MCP, evaluation, and AI security.',
+    'Building production AI systems: LLM fundamentals, prompt engineering, Hugging Face, local model execution with Ollama, Retrieval-Augmented Generation (RAG), AI agents, MCP, evaluation, and AI security.',
   chapters: [
     {
       id: 'm8-c1-llm-fundamentals',
@@ -55,6 +55,57 @@ export const module08: Module = {
           resources: [
             { title: 'Google Gemini API Docs', url: 'https://ai.google.dev/gemini-api/docs', type: 'Docs' },
             { title: 'OpenAI Platform Docs', url: 'https://platform.openai.com/docs/overview', type: 'Docs' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'm8-c5-hf-local',
+      title: 'Hugging Face & Local Model Execution',
+      description: 'Practical usage of pretrained open-weight models via Hugging Face Transformers and local execution with Ollama.',
+      topics: [
+        {
+          id: 'm8-huggingface',
+          title: 'Hugging Face',
+          description: 'Navigating the Hugging Face ecosystem, loading pretrained models and tokenizers, and running inference in Python.',
+          difficulty: 'Moderate',
+          priority: 'AI Specialization',
+          prerequisites: ['Language Models, Tokens, Embeddings & Context Windows'],
+          learningObjectives: [
+            'Navigate the Hugging Face Hub to find and evaluate pretrained models',
+            'Load tokenizers and models using the Transformers library for inference in Python',
+          ],
+          subtopics: [
+            { id: 'm8-huggingface-1', title: 'Hugging Face ecosystem fundamentals' },
+            { id: 'm8-huggingface-2', title: 'Transformers library' },
+            { id: 'm8-huggingface-3', title: 'Loading pretrained models' },
+            { id: 'm8-huggingface-4', title: 'Tokenizers and model inference' },
+            { id: 'm8-huggingface-5', title: 'Using pretrained models in Python applications' },
+          ],
+          resources: [
+            { title: 'Hugging Face Transformers Quicktour', url: 'https://huggingface.co/docs/transformers/quicktour', type: 'Docs' },
+          ],
+        },
+        {
+          id: 'm8-local-models',
+          title: 'Local Model Execution',
+          description: 'Running open-weight models locally with Ollama, integrating local endpoints, comparing hosted vs local APIs, and basic quantization.',
+          difficulty: 'Easy',
+          priority: 'AI Specialization',
+          prerequisites: ['Language Models, Tokens, Embeddings & Context Windows'],
+          learningObjectives: [
+            'Install and run open-weight LLMs locally with Ollama and call them from applications',
+            'Compare hosted APIs vs local execution and understand basic quantization trade-offs',
+          ],
+          subtopics: [
+            { id: 'm8-local-models-1', title: 'Ollama fundamentals' },
+            { id: 'm8-local-models-2', title: 'Installing and running local models' },
+            { id: 'm8-local-models-3', title: 'Integrating local models into applications' },
+            { id: 'm8-local-models-4', title: 'Hosted API vs local model comparison' },
+            { id: 'm8-local-models-5', title: 'Basic model quantization concepts' },
+          ],
+          resources: [
+            { title: 'Ollama Documentation', url: 'https://github.com/ollama/ollama', type: 'Docs' },
           ],
         },
       ],

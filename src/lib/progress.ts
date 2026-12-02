@@ -75,6 +75,56 @@ export function getOverallProgress(
   return buildStats(completed, total);
 }
 
+export interface TopicCompletionStats {
+  completed: number;
+  pending: number;
+  total: number;
+  percentage: number;
+}
+
+export function getModuleTopicStats(
+  moduleItem: Module,
+  completedSet: Set<string>
+): TopicCompletionStats {
+  let completed = 0;
+  let total = 0;
+  for (const chapter of moduleItem.chapters) {
+    for (const topic of chapter.topics) {
+      total += 1;
+      if (getTopicProgress(topic, completedSet).isComplete) {
+        completed += 1;
+      }
+    }
+  }
+  const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+  return {
+    completed,
+    pending: total - completed,
+    total,
+    percentage,
+  };
+}
+
+export function getOverallTopicStats(
+  modules: Module[],
+  completedSet: Set<string>
+): TopicCompletionStats {
+  let completed = 0;
+  let total = 0;
+  for (const mod of modules) {
+    const stats = getModuleTopicStats(mod, completedSet);
+    completed += stats.completed;
+    total += stats.total;
+  }
+  const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+  return {
+    completed,
+    pending: total - completed,
+    total,
+    percentage,
+  };
+}
+
 export function topicMatchesFilters(
   topic: Topic,
   completedSet: Set<string>,

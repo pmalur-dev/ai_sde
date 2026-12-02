@@ -25,7 +25,8 @@ interface ModuleAccordionProps {
   completedSet: Set<string>;
   onToggleSubtopic: (subtopicId: string, topicId: string) => void;
   defaultExpanded?: boolean;
-  forceExpanded?: boolean;
+  defaultChaptersExpanded?: boolean;
+  defaultTopicsExpanded?: boolean;
 }
 
 export function ModuleAccordion({
@@ -34,10 +35,11 @@ export function ModuleAccordion({
   completedSet,
   onToggleSubtopic,
   defaultExpanded = false,
-  forceExpanded = false,
+  defaultChaptersExpanded = true,
+  defaultTopicsExpanded = false,
 }: ModuleAccordionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
-  const isOpen = forceExpanded || expanded;
+  const isOpen = expanded;
   const stats = getModuleProgress(moduleItem, completedSet);
 
   const chaptersToRender: FilteredChapter[] =
@@ -82,8 +84,8 @@ export function ModuleAccordion({
           </div>
         </button>
 
-        <div className="flex items-center gap-3 pl-7 md:pl-0 shrink-0">
-          <div className="w-40 sm:w-48">
+        <div className="flex items-center gap-2.5 sm:gap-3 pl-7 md:pl-0 w-full md:w-auto shrink-0">
+          <div className="flex-1 min-w-0 md:flex-initial md:w-48">
             <ProgressBar
               completed={stats.completed}
               total={stats.total}
@@ -93,7 +95,7 @@ export function ModuleAccordion({
           </div>
           <Link
             href={`/module/${moduleItem.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 transition-colors shrink-0"
           >
             <span>Open</span>
             <ArrowUpRight className="h-3 w-3" />
@@ -110,8 +112,8 @@ export function ModuleAccordion({
               topics={topics}
               completedSet={completedSet}
               onToggleSubtopic={onToggleSubtopic}
-              defaultExpanded={true}
-              forceExpandedTopics={forceExpanded}
+              defaultExpanded={defaultChaptersExpanded}
+              defaultTopicsExpanded={defaultTopicsExpanded}
             />
           ))}
         </div>

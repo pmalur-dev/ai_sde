@@ -19,6 +19,7 @@ export default function SettingsPage() {
     theme,
     setTheme,
     completedSet,
+    isHydrated,
     exportProgress,
     importProgress,
     resetProgress,
@@ -98,13 +99,19 @@ export default function SettingsPage() {
 
       {feedback && (
         <div
+          role="status"
+          aria-live="polite"
           className={`flex items-center gap-2 rounded-md border px-3.5 py-2.5 text-xs font-medium ${
             feedback.type === 'success'
               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
               : 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
           }`}
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+          )}
           <span>{feedback.message}</span>
         </div>
       )}
@@ -190,7 +197,7 @@ export default function SettingsPage() {
             Reset Learning Progress
           </h2>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-            Clears all checked subtopics ({overall.completed} currently completed) from localStorage. The curriculum itself is not affected.
+            Clears all checked subtopics ({isHydrated ? overall.completed : '—'} currently completed) from localStorage. The curriculum itself is not affected.
           </p>
         </div>
 

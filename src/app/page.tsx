@@ -15,7 +15,9 @@ import { useTracker } from '@/hooks/useTracker';
 import {
   findContinueLearningTopic,
   getModuleProgress,
+  getModuleTopicStats,
   getOverallProgress,
+  getOverallTopicStats,
   getTopicProgress,
 } from '@/lib/progress';
 import { ProgressBar } from '@/components/common/ProgressBar';
@@ -25,11 +27,13 @@ export default function DashboardPage() {
   const { store, completedSet, isHydrated } = useTracker();
 
   const overall = getOverallProgress(CURRICULUM_MODULES, completedSet);
+  const topicStats = getOverallTopicStats(CURRICULUM_MODULES, completedSet);
   const remainingCount = overall.total - overall.completed;
 
   const moduleStatsList = CURRICULUM_MODULES.map((mod) => ({
     module: mod,
     stats: getModuleProgress(mod, completedSet),
+    topicStats: getModuleTopicStats(mod, completedSet),
   }));
 
   const completedModulesCount = moduleStatsList.filter(
@@ -85,31 +89,34 @@ export default function DashboardPage() {
               size="sm"
             />
           </div>
-        </div>
-
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111418] p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Completed Subtopics</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-          </div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
-            {isHydrated ? overall.completed : '—'}
-          </div>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            of {overall.total} total subtopics
+          <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+            {isHydrated ? overall.completed : '—'} of {overall.total} subtopics
           </p>
         </div>
 
         <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111418] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Remaining Subtopics</span>
+            <span>Completed Topics</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+          </div>
+          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
+            {isHydrated ? topicStats.completed : '—'}
+          </div>
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            of {topicStats.total} topics ({isHydrated ? overall.completed : '—'} subtopics)
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111418] p-4">
+          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+            <span>Pending Topics</span>
             <CircleDot className="h-4 w-4 text-amber-500" />
           </div>
           <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
-            {isHydrated ? remainingCount : '—'}
+            {isHydrated ? topicStats.pending : '—'}
           </div>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            pending checklist items
+            {isHydrated ? remainingCount : '—'} subtopics remaining
           </p>
         </div>
 
@@ -119,7 +126,7 @@ export default function DashboardPage() {
             <Layers className="h-4 w-4 text-sky-500" />
           </div>
           <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
-            {isHydrated ? `${completedModulesCount}/8` : '—'}
+            {isHydrated ? `${completedModulesCount}/${CURRICULUM_MODULES.length}` : '—'}
           </div>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
             sequential curriculum
@@ -177,11 +184,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111418] divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
-          {moduleStatsList.map(({ module: mod, stats }) => {
-            const topicCount = mod.chapters.reduce(
-              (acc, ch) => acc + ch.topics.length,
-              0
-            );
+          {moduleStatsList.map(({ module: mod, stats, topicStats: modTopicStats }) => {
             return (
               <Link
                 key={mod.id}
@@ -201,7 +204,8 @@ export default function DashboardPage() {
                     )}
                   </div>
                   <div className="mt-0.5 pl-7 text-xs text-zinc-500 dark:text-zinc-400">
-                    {mod.chapters.length} chapters &middot; {topicCount} topics
+                    {mod.chapters.length} chapters &middot;{' '}
+                    {isHydrated ? modTopicStats.completed : 0}/{modTopicStats.total} topics done
                   </div>
                 </div>
 

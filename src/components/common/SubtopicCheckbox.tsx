@@ -30,11 +30,11 @@ export function SubtopicCheckbox({
         type="checkbox"
         checked={checked}
         onChange={onToggle}
-        className="sr-only"
+        className="sr-only peer"
       />
       <span
         aria-hidden="true"
-        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500 peer-focus-visible:ring-offset-1 dark:peer-focus-visible:ring-offset-[#0d0f12] ${
           checked
             ? 'bg-emerald-500 border-emerald-500 text-white'
             : 'border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 group-hover:border-orange-500'

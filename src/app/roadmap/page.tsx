@@ -16,6 +16,15 @@ import {
   ModuleAccordion,
 } from '@/components/roadmap/ModuleAccordion';
 
+function isFilterActive(f: RoadmapFilterState): boolean {
+  return (
+    f.search.trim().length > 0 ||
+    f.status !== 'all' ||
+    f.difficulty !== 'all' ||
+    f.priority !== 'all'
+  );
+}
+
 export default function RoadmapPage() {
   const { completedSet, toggleSubtopic, isHydrated } = useTracker();
   const [filters, setFilters] = useState<RoadmapFilterState>({
@@ -24,16 +33,28 @@ export default function RoadmapPage() {
     difficulty: 'all',
     priority: 'all',
   });
-  const [expandAllMode, setExpandAllMode] = useState<'default' | 'all' | 'none'>('default');
+  const [expandAllMode, setExpandAllMode] = useState<
+    'default' | 'all' | 'none' | 'filtered'
+  >('default');
   const [collapseVersion, setCollapseVersion] = useState(0);
 
   const overall = getOverallProgress(CURRICULUM_MODULES, completedSet);
 
-  const hasActiveFilters =
-    filters.search.trim().length > 0 ||
-    filters.status !== 'all' ||
-    filters.difficulty !== 'all' ||
-    filters.priority !== 'all';
+  const hasActiveFilters = isFilterActive(filters);
+
+  const handleFiltersChange = (nextFilters: RoadmapFilterState) => {
+    const prevActive = isFilterActive(filters);
+    const nextActive = isFilterActive(nextFilters);
+    setFilters(nextFilters);
+
+    if (nextActive) {
+      setExpandAllMode('filtered');
+      setCollapseVersion((v) => v + 1);
+    } else if (prevActive) {
+      setExpandAllMode('default');
+      setCollapseVersion((v) => v + 1);
+    }
+  };
 
   const filteredModules = useMemo(() => {
     const result: {
@@ -131,7 +152,7 @@ export default function RoadmapPage() {
       {/* Search & Filters */}
       <RoadmapFiltersBar
         filters={filters}
-        onChange={setFilters}
+        onChange={handleFiltersChange}
         totalMatchingTopics={totalMatchingTopics}
       />
 
@@ -155,13 +176,17 @@ export default function RoadmapPage() {
               completedSet={completedSet}
               onToggleSubtopic={toggleSubtopic}
               defaultExpanded={
-                expandAllMode === 'all'
+                expandAllMode === 'all' || expandAllMode === 'filtered'
                   ? true
                   : expandAllMode === 'none'
                   ? false
                   : idx === 0
               }
-              forceExpanded={hasActiveFilters}
+              defaultChaptersExpanded={true}
+              defaultTopicsExpanded={
+                expandAllMode === 'filtered' ||
+                (expandAllMode === 'all' && hasActiveFilters)
+              }
             />
           ))}
         </div>
