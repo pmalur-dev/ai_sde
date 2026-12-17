@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight } from 'lucide-react';
 import { Chapter, Topic } from '@/types/curriculum';
-import { getChapterProgress } from '@/lib/progress';
+import { useTracker } from '@/hooks/useTracker';
+import { getChapterDurationStats, getChapterProgress } from '@/lib/progress';
 import { CompletedBadge } from '@/components/common/Badges';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { TopicAccordion } from '@/components/roadmap/TopicAccordion';
@@ -26,9 +27,15 @@ export function ChapterSection({
   defaultTopicsExpanded = false,
 }: ChapterSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const { store } = useTracker();
   const isOpen = expanded;
   const visibleTopics = topics ?? chapter.topics;
   const stats = getChapterProgress(chapter, completedSet);
+  const duration = getChapterDurationStats(
+    chapter,
+    completedSet,
+    store.durationOverrides
+  );
 
   return (
     <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#111418] overflow-hidden">
@@ -51,6 +58,9 @@ export function ChapterSection({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 {chapter.title}
+              </span>
+              <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                {duration.totalDays}d
               </span>
               <CompletedBadge isComplete={stats.isComplete} />
             </div>

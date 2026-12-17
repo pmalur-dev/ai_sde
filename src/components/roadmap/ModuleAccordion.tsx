@@ -9,7 +9,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Chapter, Module, Topic } from '@/types/curriculum';
-import { getModuleProgress } from '@/lib/progress';
+import { useTracker } from '@/hooks/useTracker';
+import { getModuleDurationStats, getModuleProgress } from '@/lib/progress';
 import { CompletedBadge } from '@/components/common/Badges';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { ChapterSection } from '@/components/roadmap/ChapterSection';
@@ -39,8 +40,14 @@ export function ModuleAccordion({
   defaultTopicsExpanded = false,
 }: ModuleAccordionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const { store } = useTracker();
   const isOpen = expanded;
   const stats = getModuleProgress(moduleItem, completedSet);
+  const duration = getModuleDurationStats(
+    moduleItem,
+    completedSet,
+    store.durationOverrides
+  );
 
   const chaptersToRender: FilteredChapter[] =
     filteredChapters ??
@@ -73,6 +80,14 @@ export function ModuleAccordion({
               <h2 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
                 {moduleItem.title}
               </h2>
+              <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                {duration.totalDays}d
+              </span>
+              {moduleItem.track === 'dsa' && (
+                <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+                  Parallel Track
+                </span>
+              )}
               {stats.isComplete && (
                 <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
               )}

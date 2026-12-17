@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -8,13 +8,18 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronRight,
+  Clock,
   ExternalLink,
   GitBranch,
   Target,
 } from 'lucide-react';
 import { getTopicById } from '@/data/curriculum';
 import { useTracker } from '@/hooks/useTracker';
-import { getTopicProgress } from '@/lib/progress';
+import {
+  getSubtopicDays,
+  getTopicDurationStats,
+  getTopicProgress,
+} from '@/lib/progress';
 import {
   CompletedBadge,
   DifficultyBadge,
@@ -28,7 +33,10 @@ export default function TopicDetailPage() {
   const topicId = params?.topicId ?? '';
   const location = getTopicById(topicId);
 
-  const { completedSet, toggleSubtopic, isHydrated } = useTracker();
+  const { store, completedSet, toggleSubtopic, setDurationOverride, isHydrated } =
+    useTracker();
+  const [editingDays, setEditingDays] = useState(false);
+  const [draftDays, setDraftDays] = useState('');
 
   if (!location) {
     return (
@@ -52,6 +60,21 @@ export default function TopicDetailPage() {
 
   const { module: mod, chapter, topic } = location;
   const stats = getTopicProgress(topic, completedSet);
+  const duration = getTopicDurationStats(
+    topic,
+    completedSet,
+    store.durationOverrides
+  );
+
+  const commitTopicDays = () => {
+    setEditingDays(false);
+    const parsed = Number.parseFloat(draftDays);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setDurationOverride(topic.id, null);
+    } else {
+      setDurationOverride(topic.id, parsed);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -79,6 +102,11 @@ export default function TopicDetailPage() {
       <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111418] p-5 space-y-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
+            {topic.level && (
+              <span className="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                {topic.level}
+              </span>
+            )}
             <DifficultyBadge difficulty={topic.difficulty} />
             <PriorityBadge priority={topic.priority} />
             <CompletedBadge isComplete={stats.isComplete} />
@@ -89,6 +117,45 @@ export default function TopicDetailPage() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {topic.description}
           </p>
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-zinc-600 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-orange-500" />
+              <span>Estimated time:</span>
+              {editingDays ? (
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  value={draftDays}
+                  onChange={(e) => setDraftDays(e.target.value)}
+                  onBlur={commitTopicDays}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitTopicDays();
+                    if (e.key === 'Escape') setEditingDays(false);
+                  }}
+                  autoFocus
+                  className="w-16 rounded border border-orange-500 bg-white dark:bg-zinc-900 px-1.5 py-0.5 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftDays(String(duration.totalDays));
+                    setEditingDays(true);
+                  }}
+                  title="Click to customize topic days"
+                  className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 hover:text-orange-500 underline decoration-dotted"
+                >
+                  {duration.totalDays} days
+                </button>
+              )}
+            </span>
+            {typeof topic.estimatedHours === 'number' && (
+              <span className="font-mono">
+                {topic.estimatedHours}h total ({topic.practiceHours ?? 0}h practice · {topic.revisionHours ?? 0}h revision)
+              </span>
+            )}
+          </div>
         </div>
 
         <ProgressBar
@@ -120,6 +187,8 @@ export default function TopicDetailPage() {
               label={sub.title}
               checked={completedSet.has(sub.id)}
               onToggle={() => toggleSubtopic(sub.id, topic.id)}
+              days={getSubtopicDays(sub, store.durationOverrides)}
+              onUpdateDays={(days) => setDurationOverride(sub.id, days)}
             />
           ))}
         </div>

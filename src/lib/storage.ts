@@ -1,14 +1,27 @@
-import { ProgressStore, ThemeMode } from '@/types/curriculum';
+import { DsaTrackerState, ProgressStore, ThemeMode } from '@/types/curriculum';
 
 export const PROGRESS_STORAGE_KEY = 'ai_sde_tracker_progress_v1';
 export const THEME_STORAGE_KEY = 'ai_sde_tracker_theme';
 export const CURRENT_PROGRESS_VERSION = 1;
+
+export function createDefaultDsaState(): DsaTrackerState {
+  return {
+    dailyTargetProblems: 2,
+    dailySolvedToday: 0,
+    lastDailyResetDate: '',
+    problems: [],
+    assessments: [],
+    revisionTopicIds: [],
+  };
+}
 
 export function createDefaultProgress(): ProgressStore {
   return {
     version: CURRENT_PROGRESS_VERSION,
     completedSubtopics: [],
     lastUpdated: '',
+    durationOverrides: {},
+    dsa: createDefaultDsaState(),
   };
 }
 
@@ -47,11 +60,52 @@ export function sanitizeProgressStore(raw: unknown): ProgressStore | null {
       ? raw.lastActiveTopicId
       : undefined;
 
+  const durationOverrides: Record<string, number> = {};
+  if (isRecord(raw.durationOverrides)) {
+    for (const [k, v] of Object.entries(raw.durationOverrides)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        durationOverrides[k] = v;
+      }
+    }
+  }
+
+  const dsa = createDefaultDsaState();
+  if (isRecord(raw.dsa)) {
+    if (typeof raw.dsa.dailyTargetProblems === 'number' && Number.isFinite(raw.dsa.dailyTargetProblems) && raw.dsa.dailyTargetProblems > 0) {
+      dsa.dailyTargetProblems = Math.round(raw.dsa.dailyTargetProblems);
+    }
+    if (typeof raw.dsa.dailySolvedToday === 'number' && Number.isFinite(raw.dsa.dailySolvedToday) && raw.dsa.dailySolvedToday >= 0) {
+      dsa.dailySolvedToday = Math.round(raw.dsa.dailySolvedToday);
+    }
+    if (typeof raw.dsa.lastDailyResetDate === 'string') {
+      dsa.lastDailyResetDate = raw.dsa.lastDailyResetDate;
+    }
+    if (Array.isArray(raw.dsa.problems)) {
+      dsa.problems = raw.dsa.problems.filter(
+        (p): p is DsaTrackerState['problems'][number] =>
+          isRecord(p) && typeof p.id === 'string' && typeof p.title === 'string' && typeof p.topicId === 'string'
+      );
+    }
+    if (Array.isArray(raw.dsa.assessments)) {
+      dsa.assessments = raw.dsa.assessments.filter(
+        (a): a is DsaTrackerState['assessments'][number] =>
+          isRecord(a) && typeof a.id === 'string' && typeof a.weekNumber === 'number'
+      );
+    }
+    if (Array.isArray(raw.dsa.revisionTopicIds)) {
+      dsa.revisionTopicIds = Array.from(
+        new Set(raw.dsa.revisionTopicIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+      );
+    }
+  }
+
   return {
     version,
     completedSubtopics: uniqueIds,
     lastUpdated,
     lastActiveTopicId,
+    durationOverrides,
+    dsa,
   };
 }
 

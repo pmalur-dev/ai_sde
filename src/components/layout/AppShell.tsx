@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   BookOpen,
   CheckCircle2,
+  Code2,
   LayoutDashboard,
   ListChecks,
   Menu,
@@ -17,12 +18,17 @@ import {
 } from 'lucide-react';
 import { CURRICULUM_MODULES } from '@/data/curriculum';
 import { useTracker } from '@/hooks/useTracker';
-import { getModuleProgress, getOverallProgress } from '@/lib/progress';
+import {
+  getMainModules,
+  getModuleProgress,
+  getOverallProgress,
+} from '@/lib/progress';
 import { ProgressStats } from '@/types/curriculum';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/roadmap', label: 'Complete Roadmap', icon: ListChecks },
+  { href: '/dsa', label: 'Daily DSA Track', icon: Code2 },
   { href: '/resources', label: 'Resources', icon: BookOpen },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -166,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { completedSet, theme, setTheme, isHydrated } = useTracker();
 
-  const overall = getOverallProgress(CURRICULUM_MODULES, completedSet);
+  const overall = getOverallProgress(getMainModules(CURRICULUM_MODULES), completedSet);
 
   useEffect(() => {
     if (!mobileOpen) return;

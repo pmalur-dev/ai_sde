@@ -1,5 +1,7 @@
 export type Difficulty = 'Easy' | 'Moderate' | 'Hard' | 'Very Hard';
 
+export type LearningLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+
 export type Priority = 'Core' | 'AI Specialization' | 'Advanced / Optional';
 
 export type ResourceType = 'Docs' | 'Guide' | 'Course' | 'Video' | 'Practice';
@@ -13,6 +15,7 @@ export interface ResourceLink {
 export interface Subtopic {
   id: string;
   title: string;
+  estimatedDays?: number;
 }
 
 export interface Topic {
@@ -20,7 +23,11 @@ export interface Topic {
   title: string;
   description: string;
   difficulty: Difficulty;
+  level?: LearningLevel;
   priority: Priority;
+  estimatedHours?: number;
+  practiceHours?: number;
+  revisionHours?: number;
   prerequisites: string[];
   learningObjectives: string[];
   subtopics: Subtopic[];
@@ -40,7 +47,37 @@ export interface Module {
   title: string;
   shortTitle: string;
   description: string;
+  track?: 'main' | 'dsa';
   chapters: Chapter[];
+}
+
+export interface DsaProblemEntry {
+  id: string;
+  title: string;
+  topicId: string;
+  difficulty: Difficulty;
+  attempts: number;
+  solved: boolean;
+  needsRevision: boolean;
+  loggedAt: string;
+}
+
+export interface DsaWeeklyAssessment {
+  id: string;
+  weekNumber: number;
+  phaseLabel: string;
+  scorePercent: number;
+  notes: string;
+  date: string;
+}
+
+export interface DsaTrackerState {
+  dailyTargetProblems: number;
+  dailySolvedToday: number;
+  lastDailyResetDate: string;
+  problems: DsaProblemEntry[];
+  assessments: DsaWeeklyAssessment[];
+  revisionTopicIds: string[];
 }
 
 export interface ProgressStore {
@@ -48,6 +85,8 @@ export interface ProgressStore {
   completedSubtopics: string[];
   lastUpdated: string;
   lastActiveTopicId?: string;
+  durationOverrides?: Record<string, number>;
+  dsa?: DsaTrackerState;
 }
 
 export type ThemeMode = 'dark' | 'light';

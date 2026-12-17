@@ -4,7 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight } from 'lucide-react';
 import { Topic } from '@/types/curriculum';
-import { getTopicProgress } from '@/lib/progress';
+import { useTracker } from '@/hooks/useTracker';
+import {
+  getSubtopicDays,
+  getTopicDurationStats,
+  getTopicProgress,
+} from '@/lib/progress';
 import {
   CompletedBadge,
   DifficultyBadge,
@@ -26,8 +31,26 @@ export function TopicAccordion({
   defaultExpanded = false,
 }: TopicAccordionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const [editingDays, setEditingDays] = useState(false);
+  const [draftDays, setDraftDays] = useState('');
+  const { store, setDurationOverride } = useTracker();
   const isOpen = expanded;
   const stats = getTopicProgress(topic, completedSet);
+  const duration = getTopicDurationStats(
+    topic,
+    completedSet,
+    store.durationOverrides
+  );
+
+  const commitTopicDays = () => {
+    setEditingDays(false);
+    const parsed = Number.parseFloat(draftDays);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setDurationOverride(topic.id, null);
+    } else {
+      setDurationOverride(topic.id, parsed);
+    }
+  };
 
   return (
     <div className="rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0d0f12] overflow-hidden">
@@ -60,9 +83,48 @@ export function TopicAccordion({
         </button>
 
         <div className="flex flex-wrap items-center gap-1.5 pl-6 sm:pl-0 shrink-0">
+          {topic.level && (
+            <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/70 text-zinc-600 dark:text-zinc-300">
+              {topic.level}
+            </span>
+          )}
           <DifficultyBadge difficulty={topic.difficulty} />
           <PriorityBadge priority={topic.priority} />
           <CompletedBadge isComplete={stats.isComplete} label="Done" />
+          {editingDays ? (
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              value={draftDays}
+              onChange={(e) => setDraftDays(e.target.value)}
+              onBlur={commitTopicDays}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitTopicDays();
+                if (e.key === 'Escape') setEditingDays(false);
+              }}
+              autoFocus
+              aria-label={`Edit estimated days for ${topic.title}`}
+              className="w-16 rounded border border-orange-500 bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-right font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDraftDays(String(duration.totalDays));
+                setEditingDays(true);
+              }}
+              title="Click to customize topic days"
+              className="rounded px-1.5 py-0.5 font-mono text-xs text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-orange-500 transition-colors"
+            >
+              {duration.totalDays}d
+            </button>
+          )}
+          {typeof topic.estimatedHours === 'number' && (
+            <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              {topic.estimatedHours}h
+            </span>
+          )}
           <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400 ml-1">
             {stats.completed}/{stats.total}
           </span>
@@ -86,6 +148,8 @@ export function TopicAccordion({
               label={sub.title}
               checked={completedSet.has(sub.id)}
               onToggle={() => onToggleSubtopic(sub.id, topic.id)}
+              days={getSubtopicDays(sub, store.durationOverrides)}
+              onUpdateDays={(days) => setDurationOverride(sub.id, days)}
             />
           ))}
         </div>

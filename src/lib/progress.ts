@@ -3,6 +3,7 @@ import {
   Module,
   ProgressStats,
   RoadmapFilterState,
+  Subtopic,
   Topic,
 } from '@/types/curriculum';
 
@@ -232,3 +233,156 @@ export function getAllSubtopicIds(modules: Module[]): Set<string> {
   }
   return ids;
 }
+
+export function getMainModules(modules: Module[]): Module[] {
+  return modules.filter((m) => m.track !== 'dsa');
+}
+
+export function getDsaModule(modules: Module[]): Module | undefined {
+  return modules.find((m) => m.track === 'dsa');
+}
+
+export interface DurationStats {
+  totalDays: number;
+  completedDays: number;
+  remainingDays: number;
+  percentage: number;
+}
+
+function roundDays(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+export function getSubtopicDays(
+  subtopic: Subtopic,
+  overrides?: Record<string, number>
+): number {
+  const custom = overrides?.[subtopic.id];
+  if (typeof custom === 'number' && Number.isFinite(custom) && custom > 0) {
+    return custom;
+  }
+  return subtopic.estimatedDays ?? 1;
+}
+
+export function getTopicDurationStats(
+  topic: Topic,
+  completedSet: Set<string>,
+  overrides?: Record<string, number>
+): DurationStats {
+  let subtopicTotal = 0;
+  let subtopicCompleted = 0;
+  for (const sub of topic.subtopics) {
+    const d = getSubtopicDays(sub, overrides);
+    subtopicTotal += d;
+    if (completedSet.has(sub.id)) {
+      subtopicCompleted += d;
+    }
+  }
+
+  const topicOverride = overrides?.[topic.id];
+  const hasTopicOverride =
+    typeof topicOverride === 'number' && Number.isFinite(topicOverride) && topicOverride > 0;
+
+  const totalDays = roundDays(hasTopicOverride ? topicOverride : subtopicTotal);
+  const completedDays = roundDays(
+    hasTopicOverride
+      ? subtopicTotal === 0
+        ? 0
+        : (subtopicCompleted / subtopicTotal) * totalDays
+      : subtopicCompleted
+  );
+  const remainingDays = roundDays(Math.max(0, totalDays - completedDays));
+  const percentage =
+    totalDays === 0 ? 0 : Math.round((completedDays / totalDays) * 100);
+
+  return { totalDays, completedDays, remainingDays, percentage };
+}
+
+export function getChapterDurationStats(
+  chapter: Chapter,
+  completedSet: Set<string>,
+  overrides?: Record<string, number>
+): DurationStats {
+  let totalDays = 0;
+  let completedDays = 0;
+  for (const topic of chapter.topics) {
+    const s = getTopicDurationStats(topic, completedSet, overrides);
+    totalDays += s.totalDays;
+    completedDays += s.completedDays;
+  }
+  totalDays = roundDays(totalDays);
+  completedDays = roundDays(completedDays);
+  const remainingDays = roundDays(Math.max(0, totalDays - completedDays));
+  const percentage =
+    totalDays === 0 ? 0 : Math.round((completedDays / totalDays) * 100);
+  return { totalDays, completedDays, remainingDays, percentage };
+}
+
+export function getModuleDurationStats(
+  moduleItem: Module,
+  completedSet: Set<string>,
+  overrides?: Record<string, number>
+): DurationStats {
+  let totalDays = 0;
+  let completedDays = 0;
+  for (const chapter of moduleItem.chapters) {
+    const s = getChapterDurationStats(chapter, completedSet, overrides);
+    totalDays += s.totalDays;
+    completedDays += s.completedDays;
+  }
+  totalDays = roundDays(totalDays);
+  completedDays = roundDays(completedDays);
+  const remainingDays = roundDays(Math.max(0, totalDays - completedDays));
+  const percentage =
+    totalDays === 0 ? 0 : Math.round((completedDays / totalDays) * 100);
+  return { totalDays, completedDays, remainingDays, percentage };
+}
+
+export function getMainCurriculumDurationStats(
+  modules: Module[],
+  completedSet: Set<string>,
+  overrides?: Record<string, number>
+): DurationStats {
+  let totalDays = 0;
+  let completedDays = 0;
+  for (const mod of getMainModules(modules)) {
+    const s = getModuleDurationStats(mod, completedSet, overrides);
+    totalDays += s.totalDays;
+    completedDays += s.completedDays;
+  }
+  totalDays = roundDays(totalDays);
+  completedDays = roundDays(completedDays);
+  const remainingDays = roundDays(Math.max(0, totalDays - completedDays));
+  const percentage =
+    totalDays === 0 ? 0 : Math.round((completedDays / totalDays) * 100);
+  return { totalDays, completedDays, remainingDays, percentage };
+}
+
+export function getEstimatedCompletionDate(remainingDays: number): string {
+  const days = Math.max(0, Math.ceil(remainingDays));
+  const target = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  return target.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+export interface DsaPhase {
+  id: string;
+  dayRange: string;
+  title: string;
+  topicIds: string[];
+}
+
+export const DSA_PROGRESSION_PHASES: DsaPhase[] = [
+  { id: 'phase-1', dayRange: 'Days 1–30', title: 'Complexity, Arrays & Strings', topicIds: ['m2-complexity', 'm2-arrays', 'm2-strings'] },
+  { id: 'phase-2', dayRange: 'Days 31–60', title: 'Hashing, Sorting & Binary Search', topicIds: ['m2-hashing', 'm2-sorting', 'm2-binary-search'] },
+  { id: 'phase-3', dayRange: 'Days 61–90', title: 'Two Pointers, Sliding Window, Prefix Sums & Linked Lists', topicIds: ['m2-two-pointers', 'm2-sliding-window', 'm2-prefix-sums', 'm2-linked-lists'] },
+  { id: 'phase-4', dayRange: 'Days 91–120', title: 'Stacks, Queues, Recursion & Backtracking', topicIds: ['m2-stacks', 'm2-queues', 'm2-recursion', 'm2-backtracking'] },
+  { id: 'phase-5', dayRange: 'Days 121–160', title: 'Trees, BST & Heaps', topicIds: ['m2-trees', 'm2-bst', 'm2-heaps'] },
+  { id: 'phase-6', dayRange: 'Days 161–200', title: 'Graphs & Greedy Algorithms', topicIds: ['m2-graphs', 'm2-greedy'] },
+  { id: 'phase-7', dayRange: 'Days 201–240', title: 'Dynamic Programming', topicIds: ['m2-dp'] },
+  { id: 'phase-8', dayRange: 'Days 241–270', title: 'Tries & Advanced Patterns', topicIds: ['m2-tries', 'm2-advanced-patterns'] },
+  { id: 'phase-9', dayRange: 'Days 271–310', title: 'Mixed Interview Practice & Revision', topicIds: [] },
+];
